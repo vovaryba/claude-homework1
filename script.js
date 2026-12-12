@@ -9,6 +9,35 @@ const statusBox = document.getElementById("status");
 const searchInput = document.getElementById("search");
 const emptyBox = document.getElementById("empty");
 
+const THEME_KEY = "theme";
+const themeToggle = document.getElementById("theme-toggle");
+
+function applyTheme(theme) {
+  const dark = theme === "dark";
+  if (dark) {
+    document.documentElement.dataset.theme = "dark";
+  } else {
+    delete document.documentElement.dataset.theme;
+  }
+  themeToggle.querySelector("span").textContent = dark ? "☀" : "☾";
+  // The label stays "Dark theme"; aria-pressed alone tells whether it is on.
+  themeToggle.setAttribute("aria-pressed", String(dark));
+}
+
+themeToggle.addEventListener("click", () => {
+  const next =
+    document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  applyTheme(next);
+  try {
+    localStorage.setItem(THEME_KEY, next);
+  } catch (err) {
+    // Storage is unavailable: the theme still switches, but is not saved.
+  }
+});
+
+// Sync the button with the theme the inline script in <head> applied.
+applyTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
+
 async function fetchJson(url) {
   const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
   if (!res.ok) {
