@@ -58,10 +58,17 @@ async function loadPokemon() {
     if (result.status === "fulfilled") {
       const pokemon = result.value;
       list.push({
+        id: pokemon.id,
         name: pokemon.name,
         image:
           pokemon.sprites.other?.["official-artwork"]?.front_default ??
           pokemon.sprites.front_default,
+        types: pokemon.types,
+        height: pokemon.height,
+        weight: pokemon.weight,
+        baseExperience: pokemon.base_experience,
+        abilities: pokemon.abilities,
+        stats: pokemon.stats,
       });
     } else {
       errors.push(result.reason);
@@ -134,7 +141,8 @@ function createImage(src, alt) {
 function renderCards(list) {
   const fragment = document.createDocumentFragment();
   const imagesReady = [];
-  for (const { name, image } of list) {
+  for (const pokemon of list) {
+    const { name, image } = pokemon;
     const label = formatName(name);
     const card = document.createElement("article");
     card.className = "card";
@@ -149,7 +157,13 @@ function renderCards(list) {
     }
 
     const title = document.createElement("h2");
-    title.textContent = label;
+    // The button is stretched over the whole card, so a click anywhere opens the details.
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "card-button";
+    button.textContent = label;
+    button.addEventListener("click", () => openDetails(pokemon));
+    title.append(button);
 
     card.append(title);
     fragment.append(card);
@@ -157,6 +171,183 @@ function renderCards(list) {
   grid.append(fragment);
   return Promise.all(imagesReady);
 }
+
+const details = document.getElementById("details");
+const detailsContent = document.getElementById("details-content");
+const detailsClose = document.getElementById("details-close");
+const STAT_MAX = 255;
+
+function isPresent(value) {
+  return value !== null && value !== undefined && value !== "";
+}
+
+// Adds a row only when it has a value, so the dialog never shows empty fields.
+function addRow(dl, label, value) {
+  if (!isPresent(value)) {
+    return;
+  }
+  const dt = document.createElement("dt");
+  dt.textContent = label;
+  const dd = document.createElement("dd");
+  if (value instanceof Node) {
+    dd.append(value);
+  } else {
+    dd.textContent = value;
+  }
+  dl.append(dt, dd);
+}
+
+function formatId(id) {
+  return `#${String(id).padStart(3, "0")}`;
+}
+
+// API units: height in decimetres, weight in hectograms.
+function formatMeasure(value, unit) {
+  return Number.isFinite(value) ? `${value / 10} ${unit}` : null;
+}
+
+function createTypes(types) {
+  const names = (types ?? []).map((t) => t.type?.name).filter(isPresent);
+  if (names.length === 0) {
+    return null;
+  }
+  const list = document.createElement("ul");
+  list.className = "details-types";
+  for (const name of names) {
+    const item = document.createElement("li");
+    item.textContent = formatName(name);
+    list.append(item);
+  }
+  return list;
+}
+
+function createAbilities(abilities) {
+  const items = (abilities ?? []).filter((a) => isPresent(a.ability?.name));
+  if (items.length === 0) {
+    return null;
+  }
+  const list = document.createElement("ul");
+  list.className = "details-abilities";
+  for (const { ability, is_hidden: hidden } of items) {
+    const item = document.createElement("li");
+    const name = document.createElement("span");
+    name.className = "details-ability";
+    name.textContent = formatName(ability.name);
+    item.append(name);
+    if (hidden) {
+      item.append(" (hidden)");
+    }
+    list.append(item);
+  }
+  return list;
+}
+
+function createStats(stats) {
+  const items = (stats ?? []).filter(
+    (s) => isPresent(s.stat?.name) && Number.isFinite(s.base_stat)
+  );
+  if (items.length === 0) {
+    return null;
+  }
+  const section = document.createElement("section");
+  section.className = "details-stats";
+  const heading = document.createElement("h3");
+  heading.textContent = "Stats";
+  const dl = document.createElement("dl");
+  for (const { stat, base_stat: value } of items) {
+    const bar = document.createElement("span");
+    bar.className = "stat-bar";
+    const fill = document.createElement("span");
+    fill.className = "stat-fill";
+    fill.style.width = `${Math.min(value / STAT_MAX, 1) * 100}%`;
+    bar.append(fill);
+    const wrap = document.createElement("span");
+    wrap.className = "stat-value";
+    const number = document.createElement("span");
+    number.textContent = value;
+    wrap.append(number, bar);
+    addRow(dl, formatName(stat.name), wrap);
+  }
+  section.append(heading, dl);
+  return section;
+}
+
+function openDetails(pokemon) {
+  const label = formatName(pokemon.name);
+
+  const title = document.createElement("h2");
+  title.id = "details-title";
+  title.className = "details-title";
+  title.textContent = label;
+  if (Number.isFinite(pokemon.id)) {
+    const id = document.createElement("span");
+    id.className = "details-id";
+    id.textContent = formatId(pokemon.id);
+    title.append(" ", id);
+  }
+
+  const media = document.createElement("div");
+  media.className = "details-media";
+  if (pokemon.image) {
+    media.append(createImage(pokemon.image, label).img);
+  } else {
+    media.append(createPlaceholder());
+  }
+
+  const info = document.createElement("dl");
+  info.className = "details-info";
+  addRow(info, "Types", createTypes(pokemon.types));
+  addRow(info, "Height", formatMeasure(pokemon.height, "m"));
+  addRow(info, "Weight", formatMeasure(pokemon.weight, "kg"));
+  addRow(info, "Base experience", pokemon.baseExperience);
+  addRow(info, "Abilities", createAbilities(pokemon.abilities));
+
+  const parts = [title, media];
+  if (info.children.length > 0) {
+    parts.push(info);
+  }
+  const stats = createStats(pokemon.stats);
+  if (stats) {
+    parts.push(stats);
+  }
+  detailsContent.replaceChildren(...parts);
+  lockScroll();
+  details.showModal();
+  detailsContent.parentElement.scrollTop = 0;
+}
+
+// A class, not body:has(), so the lock also works in browsers without :has().
+function lockScroll() {
+  const root = document.documentElement;
+  root.classList.toggle("has-scrollbar", window.innerWidth > root.clientWidth);
+  root.classList.add("scroll-locked");
+}
+
+// "close" fires for every way of closing: the button, Esc and the backdrop.
+details.addEventListener("close", () => {
+  document.documentElement.classList.remove("scroll-locked", "has-scrollbar");
+});
+
+detailsClose.addEventListener("click", () => details.close());
+
+// The dialog has no padding, so a click on it (not on its body) is a click on the backdrop.
+// Both the press and the release must be there: a drag between the body and the
+// backdrop (either way) also ends with a click on the dialog, and must not close it.
+let pressedOnBackdrop = false;
+details.addEventListener("pointerdown", (event) => {
+  pressedOnBackdrop = event.target === details;
+});
+details.addEventListener("pointerup", (event) => {
+  if (event.target !== details) {
+    pressedOnBackdrop = false;
+  }
+});
+details.addEventListener("click", (event) => {
+  if (pressedOnBackdrop && event.target === details) {
+    details.close();
+  }
+  pressedOnBackdrop = false;
+});
 
 function showError(message) {
   errorBox.textContent = message;
