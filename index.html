@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pokémon Catalog</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <header class="header">
+    <h1>Pokémon Catalog</h1>
+  </header>
+
+  <main class="main">
+    <div id="loader" class="loader">
+      <div class="spinner" aria-hidden="true"></div>
+      <p>Loading…</p>
+    </div>
+
+    <p id="status" class="visually-hidden" role="status"></p>
+
+    <p id="error" class="error" role="alert" hidden></p>
+
+    <section id="grid" class="grid" aria-label="Pokémon list"></section>
+  </main>
+</body>
+</html>
