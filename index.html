@@ -13,6 +13,11 @@
   </header>
 
   <main class="main">
+    <div class="search" role="search">
+      <label for="search" class="visually-hidden">Search by name</label>
+      <input id="search" type="search" placeholder="Search by name…" autocomplete="off" disabled>
+    </div>
+
     <div id="loader" class="loader">
       <div class="spinner" aria-hidden="true"></div>
       <p>Loading…</p>
@@ -21,6 +26,8 @@
     <p id="status" class="visually-hidden" role="status"></p>
 
     <p id="error" class="error" role="alert" hidden></p>
+
+    <p id="empty" class="empty" hidden></p>
 
     <section id="grid" class="grid" aria-label="Pokémon list"></section>
   </main>

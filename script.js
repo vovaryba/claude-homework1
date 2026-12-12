@@ -6,6 +6,8 @@ const loader = document.getElementById("loader");
 const errorBox = document.getElementById("error");
 const grid = document.getElementById("grid");
 const statusBox = document.getElementById("status");
+const searchInput = document.getElementById("search");
+const emptyBox = document.getElementById("empty");
 
 async function fetchJson(url) {
   const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
@@ -43,6 +45,37 @@ function formatName(name) {
   return name.replace(/-/g, " ");
 }
 
+// Lowercase, treat hyphens and whitespace runs as one space, trim the ends.
+function normalizeName(text) {
+  return text.toLowerCase().replace(/[-\s]+/g, " ").trim();
+}
+
+function filterCards(query) {
+  const q = normalizeName(query);
+  let visible = 0;
+  for (const card of grid.querySelectorAll(".card")) {
+    card.hidden = !card.dataset.name.includes(q);
+    if (!card.hidden) {
+      visible += 1;
+    }
+  }
+  if (visible === 0) {
+    emptyBox.textContent = `No Pokémon match "${query.trim()}".`;
+    emptyBox.hidden = false;
+  } else {
+    emptyBox.hidden = true;
+  }
+  // The announced text has no query in it, so it changes only when the count changes.
+  announce(visible === 0 ? "No Pokémon found." : `${visible} Pokémon found.`);
+}
+
+// Screen readers re-announce a live region on every write, so write only on change.
+function announce(text) {
+  if (statusBox.textContent !== text) {
+    statusBox.textContent = text;
+  }
+}
+
 function createPlaceholder() {
   const placeholder = document.createElement("div");
   placeholder.className = "card-placeholder";
@@ -76,6 +109,7 @@ function renderCards(list) {
     const label = formatName(name);
     const card = document.createElement("article");
     card.className = "card";
+    card.dataset.name = normalizeName(name);
 
     if (image) {
       const { img, ready } = createImage(image, label);
@@ -112,6 +146,8 @@ async function init() {
       throw new Error("No Pokémon loaded");
     }
     await renderCards(list);
+    searchInput.disabled = false;
+    filterCards(searchInput.value);
     if (errors.length > 0) {
       showError(`Could not load ${errors.length} of ${LIMIT} Pokémon.`);
     }
@@ -126,5 +162,7 @@ async function init() {
     grid.setAttribute("aria-busy", "false");
   }
 }
+
+searchInput.addEventListener("input", () => filterCards(searchInput.value));
 
 init();

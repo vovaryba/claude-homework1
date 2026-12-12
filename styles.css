@@ -64,6 +64,39 @@ body {
   text-align: center;
 }
 
+.search {
+  margin-bottom: 24px;
+  text-align: center;
+}
+
+.search input {
+  width: 100%;
+  max-width: 400px;
+  padding: 10px 14px;
+  border: 1px solid #c5ccd6;
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.search input:focus-visible {
+  outline: 2px solid #ef5350;
+  outline-offset: 2px;
+  border-color: #ef5350;
+}
+
+.search input:disabled {
+  background: #eceff3;
+  cursor: not-allowed;
+}
+
+.empty {
+  padding: 16px;
+  color: #7b8794;
+  text-align: center;
+}
+
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
