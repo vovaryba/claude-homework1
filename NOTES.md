@@ -1,5 +1,7 @@
 # Notes
 
+Демо (GitHub Pages): https://vovaryba.github.io/claude-homework1/
+
 ## Feature 1
 
 ### Prompt
